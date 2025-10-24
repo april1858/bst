@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 )
 
@@ -42,21 +43,68 @@ func (n *Node[T]) insert(key T, value any) {
 }
 
 // Search ищет элемент в дереве.
-func (t *BinaryTree[T]) Search(key T) bool {
+func (t *BinaryTree[T]) Search(key T) (any, error) {
 	return t.Root.search(key)
 }
 
-func (n *Node[T]) search(key T) bool {
+func (n *Node[T]) search(key T) (any, error) {
 	if n == nil {
-		return false
+		return nil, errors.New("not found")
 	}
 	if key == n.Key {
-		return true
+		return n.Value, nil
 	} else if key < n.Key {
 		return n.Left.search(key)
 	} else {
 		return n.Right.search(key)
 	}
+}
+
+func (t *BinaryTree[T]) Delete(key T) {
+	t.Root.deleteN(t.Root, key)
+}
+
+func (n *Node[T]) minValueNode(node *Node[T]) *Node[T] {
+	current := node
+	for current.Left != nil {
+		current = current.Left
+	}
+	return current
+}
+
+func (n *Node[T]) deleteN(root *Node[T], key T) *Node[T] {
+	if root == nil {
+		return nil
+	}
+	if key < root.Key {
+		root.Left.deleteN(root.Left, key)
+	} else if key > root.Key {
+		root.Right.deleteN(root.Right, key)
+	} else {
+		// Этот узел нужно удалить
+		if root.Left == nil {
+			return root.Right
+		} else if root.Right == nil {
+			return root.Left
+		} else {
+			// Узел с двумя потомками: найдем минимальный узел в правом поддереве
+			minNode := root.Right.minValueNode(root.Right)
+			root.Key = minNode.Key
+			// Удаляем минимальный узел из правого поддерева
+			root.Right = root.Right.deleteN(root.Right, minNode.Key)
+		}
+	}
+	return root
+}
+
+// InOrderTraversal — обход дерева в порядке (LNR)
+func (n *Node[T]) InOrderTraversal() {
+	if n == nil {
+		return
+	}
+	n.Left.InOrderTraversal()
+	fmt.Print(n.Value, " ")
+	n.Right.InOrderTraversal()
 }
 
 func (t *BinaryTree[T]) Print() {
@@ -77,6 +125,15 @@ func main() {
 	bt.Insert(5, "b")
 	bt.Insert(15, "c")
 
-	fmt.Println(bt.Search(10))
-	bt.Print()
+	a, err := bt.Search(15)
+	if err != nil {
+		fmt.Println(err)
+	} else {
+		fmt.Println(a)
+	}
+	bt.Delete(10)
+	bt.Delete(5)
+	bt.Delete(15)
+	fmt.Println(bt.Root)
+	fmt.Println(bt.Root.Left)
 }
