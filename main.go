@@ -7,10 +7,11 @@ import (
 )
 
 type Node[T cmp.Ordered] struct {
-	Key   T
-	Value any
-	Left  *Node[T]
-	Right *Node[T]
+	Key    T
+	Value  any
+	Parent *Node[T]
+	Left   *Node[T]
+	Right  *Node[T]
 }
 
 type BinaryTree[T cmp.Ordered] struct {
@@ -29,13 +30,13 @@ func (t *BinaryTree[T]) Insert(key T, value any) {
 func (n *Node[T]) insert(key T, value any) {
 	if key < n.Key {
 		if n.Left == nil {
-			n.Left = &Node[T]{Key: key, Value: value}
+			n.Left = &Node[T]{Key: key, Value: value, Parent: n}
 		} else {
 			n.Left.insert(key, value)
 		}
 	} else {
 		if n.Right == nil {
-			n.Right = &Node[T]{Key: key, Value: value}
+			n.Right = &Node[T]{Key: key, Value: value, Parent: n}
 		} else {
 			n.Right.insert(key, value)
 		}
@@ -64,14 +65,6 @@ func (t *BinaryTree[T]) Delete(key T) {
 	t.Root.deleteN(t.Root, key)
 }
 
-func (n *Node[T]) minValueNode(node *Node[T]) *Node[T] {
-	current := node
-	for current.Left != nil {
-		current = current.Left
-	}
-	return current
-}
-
 func (n *Node[T]) deleteN(root *Node[T], key T) *Node[T] {
 	if root == nil {
 		return nil
@@ -82,14 +75,18 @@ func (n *Node[T]) deleteN(root *Node[T], key T) *Node[T] {
 		root.Right.deleteN(root.Right, key)
 	} else {
 		// Этот узел нужно удалить
+		fmt.Println("deleting node - ", root.Key)
 		if root.Left == nil {
-			return root.Right
+			root = root.Right
+			fmt.Println("r - ", root)
+			return nil
 		} else if root.Right == nil {
 			return root.Left
 		} else {
 			// Узел с двумя потомками: найдем минимальный узел в правом поддереве
 			minNode := root.Right.minValueNode(root.Right)
 			root.Key = minNode.Key
+			fmt.Println("minNode - ", root.Key)
 			// Удаляем минимальный узел из правого поддерева
 			root.Right = root.Right.deleteN(root.Right, minNode.Key)
 		}
@@ -97,43 +94,49 @@ func (n *Node[T]) deleteN(root *Node[T], key T) *Node[T] {
 	return root
 }
 
+func (n *Node[T]) minValueNode(node *Node[T]) *Node[T] {
+	current := node
+	for current.Left != nil {
+		current = current.Left
+	}
+	return current
+}
+
 // InOrderTraversal — обход дерева в порядке (LNR)
-func (n *Node[T]) InOrderTraversal() {
+func (t *BinaryTree[T]) InOrderTraversal() {
+	t.Root.inOrderTraversal()
+}
+
+func (n *Node[T]) inOrderTraversal() {
 	if n == nil {
 		return
 	}
-	n.Left.InOrderTraversal()
+	n.Left.inOrderTraversal()
 	fmt.Print(n.Value, " ")
-	n.Right.InOrderTraversal()
+	n.Right.inOrderTraversal()
 }
 
-func (t *BinaryTree[T]) Print() {
-	t.Root.print()
-}
-
-func (n *Node[T]) print() bool {
-	if n == nil {
-		return false
-	}
-	fmt.Println("print - ", n.Value)
-	return true
-}
 func main() {
 	var bt BinaryTree[int]
 
 	bt.Insert(10, "a")
 	bt.Insert(5, "b")
 	bt.Insert(15, "c")
+	bt.Insert(4, "x")
+
+	bt.InOrderTraversal()
 
 	a, err := bt.Search(15)
 	if err != nil {
 		fmt.Println(err)
 	} else {
-		fmt.Println(a)
+		fmt.Println("search -", a)
 	}
-	bt.Delete(10)
-	bt.Delete(5)
 	bt.Delete(15)
-	fmt.Println(bt.Root)
-	fmt.Println(bt.Root.Left)
+	fmt.Println("root == ", bt.Root)
+
+	fmt.Println("root.Left.Left - ", bt.Root.Left.Left)
+	fmt.Println("root.Right -- ", bt.Root.Right)
+
+	bt.InOrderTraversal()
 }
